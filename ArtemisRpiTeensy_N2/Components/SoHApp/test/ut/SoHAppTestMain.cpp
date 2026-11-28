@@ -50,6 +50,16 @@ TEST(Periodic, BadPeriodRejectedAndDefaultUsed) {
     tester.testBadPeriodRejectedAndDefaultUsed();
 }
 
+TEST(Periodic, PeriodLimits) {
+    Components::SoHAppTester tester;
+    tester.testPeriodLimits();
+}
+
+TEST(Periodic, BadReportingValueRefused) {
+    Components::SoHAppTester tester;
+    tester.testBadReportingValueRefused();
+}
+
 TEST(Periodic, StatusChangeShowsInNextReport) {
     Components::SoHAppTester tester;
     tester.testStatusChangeShowsInNextReport();

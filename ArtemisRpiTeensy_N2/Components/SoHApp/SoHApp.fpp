@@ -18,10 +18,12 @@ module Components {
         sync input port statusIn: [8] Components.HealthStatus
 
         @ Emit one SOH report now: the Snapshot event plus every health channel
+        @ Read-only: reports the health SoHApp already holds. Switches no hardware.
         async command EMIT_SOH_SNAPSHOT
 
         @ Turn periodic SOH reports on or off (C&T PUS 3 TC 5 and TC 6). Off at start-up.
         @ Turning it on sends one report at once, then one every SOH_PERIOD_SECONDS.
+        @ Changes only what SoHApp sends. Switches no hardware.
         async command SET_SOH_REPORTING(reporting: Fw.Enabled)
 
         @ Seconds between periodic SOH reports, 1 to 3600 (C&T PUS 3 TC 31). PROVISIONAL.

@@ -27,6 +27,8 @@ class SoHAppTester final : public SoHAppGTestBase {
     void testReportingOffStops();
     void testPeriodParameter();
     void testBadPeriodRejectedAndDefaultUsed();
+    void testPeriodLimits();
+    void testBadReportingValueRefused();
     void testStatusChangeShowsInNextReport();
     void testExistingIdsUnchanged();
 

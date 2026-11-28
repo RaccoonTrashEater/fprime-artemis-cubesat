@@ -210,6 +210,76 @@ void SoHAppTester::testBadPeriodRejectedAndDefaultUsed() {
     ASSERT_EVENTS_Snapshot_SIZE(2);
 }
 
+void SoHAppTester::testPeriodLimits() {
+    // Rule 17, boundary cases. 1 s and 3600 s are the limits and are used. 3601 s is refused
+    // like 0 s (testBadPeriodRejectedAndDefaultUsed), and the 10 s default is used instead.
+    this->reportAll(Health::OK, SKIP_NONE);
+    this->clearHistory();
+
+    // 1 s: one report at once, then one on every tick.
+    this->paramSet_SOH_PERIOD_SECONDS(1, Fw::ParamValid::VALID);
+    this->paramSend_SOH_PERIOD_SECONDS(0, 1);
+    ASSERT_CMD_RESPONSE(0, SoHAppComponentBase::OPCODE_SOH_PERIOD_SECONDS_SET, 1, Fw::CmdResponse::OK);
+    ASSERT_EVENTS_SohParameterRejected_SIZE(0);
+    ASSERT_NO_FATAL_FAILURE(this->setReporting(2, Fw::Enabled::ENABLED));
+    ASSERT_EVENTS_SohReportingChanged(0, Fw::Enabled::ENABLED, 1);
+    this->runTicks(3);
+    ASSERT_EVENTS_Snapshot_SIZE(4);
+
+    // 3600 s: nothing for 3599 ticks, then one. ENABLED again restarts the count.
+    this->clearHistory();
+    this->paramSet_SOH_PERIOD_SECONDS(3600, Fw::ParamValid::VALID);
+    this->paramSend_SOH_PERIOD_SECONDS(0, 3);
+    ASSERT_CMD_RESPONSE(0, SoHAppComponentBase::OPCODE_SOH_PERIOD_SECONDS_SET, 3, Fw::CmdResponse::OK);
+    ASSERT_EVENTS_SohParameterRejected_SIZE(0);
+    ASSERT_NO_FATAL_FAILURE(this->setReporting(4, Fw::Enabled::ENABLED));
+    // Stop here if 3600 s was not taken: a shorter period would fill the test history below.
+    ASSERT_NO_FATAL_FAILURE(ASSERT_EVENTS_SohReportingChanged(0, Fw::Enabled::ENABLED, 3600));
+    this->runTicks(60);
+    ASSERT_NO_FATAL_FAILURE(ASSERT_EVENTS_Snapshot_SIZE(1));
+    this->runTicks(3539);
+    ASSERT_EVENTS_Snapshot_SIZE(1);
+    this->runTicks(1);
+    ASSERT_EVENTS_Snapshot_SIZE(2);
+
+    // 3601 s: refused with SohParameterRejected, and the 10 s default is used.
+    this->clearHistory();
+    this->paramSet_SOH_PERIOD_SECONDS(3601, Fw::ParamValid::VALID);
+    this->paramSend_SOH_PERIOD_SECONDS(0, 5);
+    ASSERT_CMD_RESPONSE(0, SoHAppComponentBase::OPCODE_SOH_PERIOD_SECONDS_SET, 5, Fw::CmdResponse::OK);
+    ASSERT_EVENTS_SohParameterRejected_SIZE(1);
+    ASSERT_EVENTS_SohParameterRejected(
+        0, static_cast<U32>(this->component.getIdBase() + SoHAppComponentBase::PARAMID_SOH_PERIOD_SECONDS), 3601);
+    ASSERT_NO_FATAL_FAILURE(this->setReporting(6, Fw::Enabled::ENABLED));
+    ASSERT_EVENTS_SohReportingChanged(0, Fw::Enabled::ENABLED, 10);
+    this->runTicks(9);
+    ASSERT_EVENTS_Snapshot_SIZE(1);
+    this->runTicks(1);
+    ASSERT_EVENTS_Snapshot_SIZE(2);
+}
+
+void SoHAppTester::testBadReportingValueRefused() {
+    // Rule 17, invalid input: a value that is neither DISABLED (0) nor ENABLED (1).
+    // F' checks the value while unpacking the command and answers FORMAT_ERROR, so
+    // SoHApp's handler never runs: nothing is sent and reporting stays off.
+    this->reportAll(Health::OK, SKIP_NONE);
+    this->clearHistory();
+
+    Fw::CmdArgBuffer args;
+    const Fw::Enabled::SerialType notAState = 2U;
+    ASSERT_EQ(args.serializeFrom(notAState), Fw::FW_SERIALIZE_OK);
+    this->sendRawCmd(SoHAppComponentBase::OPCODE_SET_SOH_REPORTING, 1, args);
+    this->component.doDispatch();
+    ASSERT_CMD_RESPONSE_SIZE(1);
+    ASSERT_CMD_RESPONSE(0, SoHAppComponentBase::OPCODE_SET_SOH_REPORTING, 1, Fw::CmdResponse::FORMAT_ERROR);
+    ASSERT_EVENTS_SIZE(0);
+    ASSERT_TLM_SIZE(0);
+
+    this->runTicks(30);
+    ASSERT_EVENTS_SIZE(0);
+    ASSERT_TLM_SIZE(0);
+}
+
 void SoHAppTester::testStatusChangeShowsInNextReport() {
     this->reportAll(Health::OK, SKIP_NONE);
     this->clearHistory();
