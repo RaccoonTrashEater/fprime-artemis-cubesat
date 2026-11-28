@@ -1,8 +1,8 @@
 #include "ScienceAppTester.hpp"
 
-TEST(Nominal, DefaultDurationIsThirty) {
+TEST(Nominal, DefaultDurationIsOneMinute) {
     Components::ScienceAppTester tester;
-    tester.testDefaultDurationIsThirty();
+    tester.testDefaultDurationIsOneMinute();
 }
 
 TEST(Nominal, ScheduledCountdownFiresExactlyOnce) {
@@ -57,9 +57,14 @@ TEST(Nominal, ParamSeedsDurationAtInit) {
     tester.testParamSeedsDurationAtInit();
 }
 
-TEST(Nominal, InvalidParamFallsBackToThirty) {
+TEST(Nominal, InvalidParamFallsBackToOneMinute) {
     Components::ScienceAppTester tester;
-    tester.testInvalidParamFallsBackToThirty();
+    tester.testInvalidParamFallsBackToOneMinute();
+}
+
+TEST(Nominal, ScienceReadyWaitsForMatchingCommit) {
+    Components::ScienceAppTester tester;
+    tester.testScienceReadyWaitsForMatchingCommit();
 }
 
 #ifndef NEUTRON2_CDR_TCP
@@ -72,12 +77,37 @@ TEST(Nominal, CollectAndDownlinkClearsIntentOnFailure) {
     Components::ScienceAppTester tester;
     tester.testCollectAndDownlinkClearsIntentOnFailure();
 }
+
+TEST(Safe, StorageFailureSendsNoDelivery) {
+    Components::ScienceAppTester tester;
+    tester.testStorageFailureSendsNoDelivery();
+}
 #else
 TEST(Nominal, CdrRejectsAutomaticDownlinkBeforeCaptureOrTokenAllocation) {
     Components::ScienceAppTester tester;
     tester.testCdrRejectsAutomaticDownlinkBeforeCaptureOrTokenAllocation();
 }
 #endif
+
+TEST(Safe, ScienceReadyWaitsForStorageCommit) {
+    Components::ScienceAppTester tester;
+    tester.testScienceReadyWaitsForStorageCommit();
+}
+
+TEST(Safe, StorageFailureReturnsToBaseNotReady) {
+    Components::ScienceAppTester tester;
+    tester.testStorageFailureReturnsToBaseNotReady();
+}
+
+TEST(Safe, InhibitedCaptureIsReportedAndChangesNoMode) {
+    Components::ScienceAppTester tester;
+    tester.testInhibitedCaptureIsReportedAndChangesNoMode();
+}
+
+TEST(Safe, CancelReportsBackToMissionApp) {
+    Components::ScienceAppTester tester;
+    tester.testCancelReportsBackToMissionApp();
+}
 
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);

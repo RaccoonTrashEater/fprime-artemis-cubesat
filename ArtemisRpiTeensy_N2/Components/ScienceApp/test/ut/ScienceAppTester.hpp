@@ -15,7 +15,7 @@ class ScienceAppTester final : public ScienceAppGTestBase {
     ScienceAppTester();
     ~ScienceAppTester();
 
-    void testDefaultDurationIsThirty();
+    void testDefaultDurationIsOneMinute();
     void testScheduledCountdownFiresExactlyOnce();
     void testRejectsZeroDelayAndBadDurations();
     void testCancelClearsCountdown();
@@ -28,15 +28,22 @@ class ScienceAppTester final : public ScienceAppGTestBase {
     void testConfiguredDurationTimesOut();
     void testScheduledCaptureReturnsToBaseIfDurationMissingOrPending();
     void testParamSeedsDurationAtInit();
-    void testInvalidParamFallsBackToThirty();
+    void testInvalidParamFallsBackToOneMinute();
     void testCollectAndDownlinkWaitsForValidatedCompletion();
     void testCollectAndDownlinkClearsIntentOnFailure();
+    void testScienceReadyWaitsForMatchingCommit();
     void testCdrRejectsAutomaticDownlinkBeforeCaptureOrTokenAllocation();
+    void testScienceReadyWaitsForStorageCommit();
+    void testStorageFailureReturnsToBaseNotReady();
+    void testStorageFailureSendsNoDelivery();
+    void testInhibitedCaptureIsReportedAndChangesNoMode();
+    void testCancelReportsBackToMissionApp();
 
   private:
     void connectPorts();
     void connectConfiguredCapturePorts();
     void initComponents();
+    void captureToStorage(U32 requestId, U32 productId, U32 generation);
 
     ScienceApp component;
 };
